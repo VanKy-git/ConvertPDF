@@ -17,8 +17,8 @@ public class S3Service {
     private static final Region AWS_REGION = Region.AP_SOUTHEAST_2;
 
     // Đặt thông tin xác thực
-    private static final String ACCESS_KEY = "AKIARBBB53NB3DNHOYZ6"; // THAY BẰNG KEY THẬT
-    private static final String SECRET_KEY = "HNrxCw32wLcZyOF0EQAMTSfXNs0e179XxKPBcHGD";
+    private static final String ACCESS_KEY = System.getenv("AWS_ACCESS_KEY"); // THAY BẰNG KEY THẬT
+    private static final String SECRET_KEY = System.getenv("AWS_SECRET_KEY");
 
     // KHAI BÁO BIẾN S3 CLIENT LÀ STATIC VÀ FINAL, CHƯA GÁN GIÁ TRỊ BAN ĐẦU
     private static final S3Client S3_CLIENT;
