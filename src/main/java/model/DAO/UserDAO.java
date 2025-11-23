@@ -1,49 +1,70 @@
 package model.DAO;
 
 import model.BEAN.User;
-import java.sql.*;
+import model.DAO.DBConnection;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 public class UserDAO {
 
-    /**
-     * Tìm kiếm người dùng trong CSDL dựa trên tên đăng nhập.
-     *
-     * @param username Tên đăng nhập
-     * @return Đối tượng User nếu tìm thấy, ngược lại là null.
-     * @throws SQLException Nếu có lỗi truy vấn CSDL.
-     */
-    public User getUserByUsername(String username) throws SQLException {
-        String sql = "SELECT user_id, username, password_hash FROM users WHERE username = ?";
+    // 1. Hàm kiểm tra đăng nhập
+    // Trả về đối tượng User nếu đúng, trả về null nếu sai
+    public User checkLogin(String username, String password) {
+        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
 
-        // Sử dụng try-with-resources để đảm bảo Connection, PreparedStatement và ResultSet được đóng
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, username);
+            ps.setString(2, password); // Lưu ý: Thực tế nên mã hóa password (MD5/BCrypt)
 
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    User user = new User();
-                    user.setUserId(rs.getInt("user_id"));
-                    user.setUsername(rs.getString("username"));
-                    user.setPasswordHash(rs.getString("password_hash"));
-                    return user;
-                }
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return new User(
+                        rs.getInt("id"),
+                        rs.getString("username"),
+                        rs.getString("full_name")
+                );
             }
-
-        } catch (SQLException e) {
-            System.err.println("Lỗi truy vấn người dùng theo username: " + username);
+        } catch (Exception e) {
             e.printStackTrace();
-            throw e; // Ném lỗi để tầng Controller xử lý (ví dụ: trả về lỗi 500)
         }
-        return null; // Không tìm thấy người dùng
+        return null; // Đăng nhập thất bại
     }
 
-    public boolean checkPassword(User user, String plainPassword) {
-        // Kiểm tra cơ bản
-        if (user == null || user.getPasswordHash() == null || plainPassword == null) {
-            return false;
+    // 2. Hàm đăng ký tài khoản mới
+    public boolean registerUser(User user) {
+        String sql = "INSERT INTO users (username, password, full_name) VALUES (?, ?, ?)";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, user.getUsername());
+            ps.setString(2, user.getPassword());
+            ps.setString(3, user.getFullName());
+
+            int result = ps.executeUpdate();
+            return result > 0; // Trả về true nếu insert thành công
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        return plainPassword.equals(user.getPasswordHash());
+        return false;
+    }
+
+    // 3. Hàm kiểm tra username đã tồn tại chưa (để validate khi đăng ký)
+    public boolean isUsernameExist(String username) {
+        String sql = "SELECT id FROM users WHERE username = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, username);
+            ResultSet rs = ps.executeQuery();
+            return rs.next(); // True nếu đã có, False nếu chưa có
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 }
